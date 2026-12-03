@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>UNION 직화 로스팅 프로파일러 Pro v5</title>
+<style>
+  :root {
+    --bg: #0f0d0c;
+    --surface: #1a1614;
+    --surface-2: #241e1b;
+    --border: #362d28;
+    --text: #f5efe9;
+    --muted: #a6988e;
+    --accent: #e07a38;
+    --accent-2: #f2a65a;
+    --ok: #4ecdc4;
+    --warn: #f7b801;
+    --danger: #ef476f;
+    --dry: #78a1bb;
+    --maillard: #e07a38;
+    --dev: #d62828;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 76px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(15,13,12,0.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 700; }
+  header span.sub { font-size: 11px; color: var(--muted); display: block; }
+  .badge {
+    font-size: 11px; padding: 4px 8px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--accent-2);
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-bottom: 12px;
+  }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--accent-2); margin: 0 0 10px; }
+  .timer-box {
+    text-align: center; padding: 16px 10px;
+    background: var(--surface-2); border-radius: 12px; border: 1px solid var(--border);
+  }
+  .timer-display { font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+  }
+  .metric {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; text-align: center;
+  }
+  .metric .label { font-size: 11px; color: var(--muted); }
+  .metric .val { font-size: 16px; font-weight: 700; margin-top: 2px; color: var(--accent-2); }
+  .phase-bar {
+    display: flex; height: 12px; border-radius: 999px; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--border); margin-top: 10px;
+  }
+  .phase-legend {
+    display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px;
+  }
+  .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  button {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 11px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  button:active { transform: scale(0.98); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.ok-btn { background: #193d3a; border-color: var(--ok); color: #a8f5ef; }
+  button.danger { background: #4a1924; border-color: var(--danger); color: #ffc2d1; }
+  button.active-heat { outline: 2px solid var(--accent-2); background: #3b2416; color: var(--accent-2); }
+  button.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  button.xs { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 520px) {
+    .form-grid-3 { grid-template-columns: 1fr; }
+  }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; font-size: 13px;
+  }
+  textarea { min-height: 68px; resize: vertical; }
+  .log-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 180px; overflow-y: auto; }
+  .log-item {
+    display: flex; justify-content: space-between; font-size: 12px;
+    padding: 6px 10px; background: var(--surface-2); border-radius: 8px;
+  }
+  .hist-item {
+    border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 12px; padding: 12px; margin-bottom: 10px;
+  }
+  .hist-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .hist-title { font-weight: 700; font-size: 14px; }
+  .hist-sub { font-size: 12px; color: var(--accent-2); margin-top: 2px; }
+  .hist-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .meta-pill-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .meta-pill {
+    font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  }
+  .tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag-chip {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .tag-chip.active { background: #3b2416; border-color: var(--accent); color: var(--accent-2); font-weight: 700; }
+  .preset-panel {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; margin-top: 8px; margin-bottom: 10px;
+  }
+  .stock-bar-bg {
+    width: 100%; height: 8px; background: var(--surface); border-radius: 999px;
+    overflow: hidden; margin-top: 8px; border: 1px solid var(--border);
+  }
+  .stock-bar-fill { height: 100%; background: var(--ok); transition: width 0.25s; }
+  .stock-bar-fill.low { background: var(--warn); }
+  .stock-bar-fill.empty { background: var(--danger); }
+  .stock-stat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20;
+  }
+  .nav button { border: none; border-radius: 0; background: transparent; padding: 12px 4px; font-size: 12px; color: var(--muted); }
+  .nav button.active { color: var(--accent-2); font-weight: 700; border-top: 2px solid var(--accent); }
+  .hidden { display: none; }
+  svg { width: 100%; height: auto; background: var(--surface-2); border-radius: 10px; border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>UNION 직화 로스팅 프로파일러</h1>
+    <span class="sub">무센서 · 타공 드럼 샘플로스터 & 세밀 생두 창고</span>
+  </div>
+  <span class="badge" id="benchmarkBadge">벤치마크 없음</span>
+</header>
+
+<main>
+  <!-- 탭 1: 로스팅 타이머 & 차트 -->
+  <section id="tab-roast">
+    <div class="card">
+      <div class="card-title">보유 생두 선택 (선택 시 잔여량·정보 자동 연동)</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <select id="roastBeanSelect" onchange="onSelectStockBean()">
+          <option value="">-- 직접 입력 / 재고 미연동 --</option>
+        </select>
+        <button type="button" class="ok-btn sm" style="white-space:nowrap;" onclick="quickStartSelectedBean()">선택 후 바로 시작</button>
+      </div>
+      <div id="selectedBeanSpecBar" class="meta-pill-row" style="margin-bottom:10px;"></div>
+
+      <div class="form-grid">
+        <div>
+          <label>생두 이름 (배치/농장/원두명)</label>
+          <input id="beanName" placeholder="예: 구지 함벨라 / 엘 파라이소">
+        </div>
+        <div>
+          <label>투입량 (g) <span id="selectedStockHint" style="color:var(--ok);"></span></label>
+          <input id="greenWeight" type="number" value="200">
+        </div>
+        <div>
+          <label>목표 배전도</label>
+          <select id="targetRoast">
+            <option value="light" data-dtr="15-19">라이트 (권장 DTR 15~19%)</option>
+            <option value="medium" data-dtr="19-23" selected>미디엄 (권장 DTR 19~23%)</option>
+            <option value="dark" data-dtr="22-26">미디엄다크~다크 (권장 DTR 22~26%)</option>
+          </select>
+        </div>
+        <div>
+          <label>배출 무게 (g, 감량률 계산용)</label>
+          <input id="dropWeight" type="number" placeholder="배출 후 입력">
+        </div>
+      </div>
+
+      <div class="timer-box" style="margin-top:12px;">
+        <div class="timer-display" id="timerDisplay">00:00</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="targetGuideText">
+          1차 크랙 기록 시 목표 DTR 구간 예상 배출 시간이 표시됩니다.
+        </div>
+        <div class="metrics-grid">
+          <div class="metric"><div class="label">발전 시간(Dev)</div><div class="val" id="devTimeVal">00:00</div></div>
+          <div class="metric"><div class="label">현재 DTR</div><div class="val" id="dtrVal">0.0%</div></div>
+          <div class="metric"><div class="label">감량률(Loss)</div><div class="val" id="lossVal">-</div></div>
+        </div>
+        <div class="phase-bar">
+          <div id="barDry" style="width:33%;background:var(--dry);"></div>
+          <div id="barMail" style="width:33%;background:var(--maillard);"></div>
+          <div id="barDev" style="width:34%;background:var(--dev);"></div>
+        </div>
+        <div class="phase-legend">
+          <span id="legDry">건조 -</span>
+          <span id="legMail">마이야르 -</span>
+          <span id="legDev">발전 -</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="startBtn" onclick="toggleTimer()">로스팅 시작 / 일시정지</button>
+        <button type="button" class="danger" onclick="resetRoast()">초기화</button>
+      </div>
+
+      <div class="card-title" style="margin-top:14px;">이벤트 기록</div>
+      <div class="btn-row-3">
+        <button type="button" onclick="markEvent('옐로우')">옐로우</button>
+        <button type="button" onclick="markEvent('시나몬')">시나몬</button>
+        <button type="button" onclick="markEvent('1차 크랙')">1차 크랙</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" onclick="markEvent('2차 크랙')">2차 크랙</button>
+        <button type="button" class="primary" onclick="dropBean()">배출(Drop) & 재고차감 저장</button>
+      </div>
+
+      <div class="card-title" style="margin-top:14px;">유니온 직화 화력 조절</div>
+      <div class="btn-row-4">
+        <button type="button" id="heat-강불" onclick="setHeat('강불', 4)">강불</button>
+        <button type="button" id="heat-중강불" class="active-heat" onclick="setHeat('중강불', 3)">중강불</button>
+        <button type="button" id="heat-중불" onclick="setHeat('중불', 2)">중불</button>
+        <button type="button" id="heat-약불" onclick="setHeat('약불', 1)">약불</button>
+      </div>
+
+      <div class="log-list" id="eventLog"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">실시간 프로파일 & 화력 타임라인</div>
+      <svg id="chartSvg" viewBox="0 0 600 190"></svg>
+    </div>
+  </section>
+
+  <!-- 탭 2: 생두 창고 (산지·프로세싱 프리셋 선택 + 세부 분류) -->
+  <section id="tab-beans" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div class="card-title" style="margin:0;">신규 생두 구입 등록</div>
+        <button type="button" class="xs" onclick="togglePresetManager()">산지·프로세싱 목록 편집</button>
+      </div>
+
+      <!-- 사용자 커스텀 산지/프로세싱 프리셋 관리 패널 -->
+      <div id="presetManagerPanel" class="preset-panel hidden">
+        <div style="font-size:12px;font-weight:700;color:var(--accent-2);margin-bottom:6px;">
+          자주 쓰는 산지·프로세싱 프리셋 관리 (추가/삭제 후 바로 선택 가능)
+        </div>
+        <div class="form-grid" style="margin-bottom:8px;">
+          <div>
+            <label>산지 항목 추가</label>
+            <div style="display:flex;gap:6px;">
+              <input id="addOriginPresetInput" placeholder="예: 파나마 보케테">
+              <button type="button" class="ok-btn sm" style="white-space:nowrap;" onclick="addOriginPreset()">추가</button>
+            </div>
+            <div class="tag-wrap" id="originPresetChips"></div>
+          </div>
+          <div>
+            <label>프로세싱 항목 추가</label>
+            <div style="display:flex;gap:6px;">
+              <input id="addProcessPresetInput" placeholder="예: 코인퓨전 / 모스토">
+              <button type="button" class="ok-btn sm" style="white-space:nowrap;" onclick="addProcessPreset()">추가</button>
+            </div>
+            <div class="tag-wrap" id="processPresetChips"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:8px;">
+        <div>
+          <label>생두명 / 농장·LOT *</label>
+          <input id="newBeanName" placeholder="예: 함벨라 타메 / 핀카 엘 파라이소">
+        </div>
+        <div>
+          <label>구입 중량 (g) *</label>
+          <input id="newBeanWeight" type="number" value="1000" placeholder="1000">
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:8px;">
+        <div>
+          <label>산지 선택 (또는 직접 입력)</label>
+          <select id="newBeanOriginSelect" onchange="onOriginSelectChange()">
+            <option value="">-- 산지 선택 --</option>
+          </select>
+          <input id="newBeanOriginCustom" class="hidden" style="margin-top:6px;" placeholder="산지 직접 입력 (예: 페루 카하마르카)">
+        </div>
+        <div>
+          <label>프로세싱 선택 (또는 직접 입력)</label>
+          <select id="newBeanProcessSelect" onchange="onProcessSelectChange()">
+            <option value="">-- 프로세싱 선택 --</option>
+          </select>
+          <input id="newBeanProcessCustom" class="hidden" style="margin-top:6px;" placeholder="프로세싱 직접 입력 (예: 이스트 발효)">
+        </div>
+      </div>
+
+      <div class="form-grid-3" style="margin-bottom:8px;">
+        <div>
+          <label>품종 (Variety)</label>
+          <input id="newBeanVariety" list="varietyPresets" placeholder="예: 74110, 핑크버번">
+          <datalist id="varietyPresets">
+            <option value="헤어룸 (Heirloom)">
+            <option value="74110 / 74112">
+            <option value="핑크버번 (Pink Bourbon)">
+            <option value="게이샤 (Geisha)">
+            <option value="SL28 / SL34">
+            <option value="카투라 / 카티모르">
+            <option value="문도노보 / 부르봉">
+          </datalist>
+        </div>
+        <div>
+          <label>고도 / 크롭</label>
+          <input id="newBeanAltitude" placeholder="예: 1,950~2,100m · 25/26">
+        </div>
+        <div>
+          <label>구입처 / 메모</label>
+          <input id="newBeanVendor" placeholder="예: 알마씨엘로 / 단맛 좋음">
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <label>추가 태그 (쉼표 구분)</label>
+        <input id="newBeanTags" placeholder="예: 산미, 꽃향, 데일리">
+      </div>
+
+      <button type="button" class="primary" style="width:100%;margin-top:4px;" onclick="addGreenBean()">생두 재고에 등록</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">보유 생두 현황 & 산지·프로세싱·태그 필터</div>
+      <div class="stock-stat-grid" id="stockSummaryGrid"></div>
+
+      <div class="form-grid-3" style="margin-bottom:8px;">
+        <div>
+          <label>산지별 필터</label>
+          <select id="filterOriginSelect" onchange="renderGreenBeans()">
+            <option value="">전체 산지</option>
+          </select>
+        </div>
+        <div>
+          <label>프로세싱별 필터</label>
+          <select id="filterProcessSelect" onchange="renderGreenBeans()">
+            <option value="">전체 프로세싱</option>
+          </select>
+        </div>
+        <div>
+          <label>검색 (이름/품종/고도/구입처)</label>
+          <input id="beanSearchInput" placeholder="키워드 입력..." oninput="renderGreenBeans()">
+        </div>
+      </div>
+
+      <div class="tag-wrap" id="tagFilterBar" style="margin-bottom:10px;"></div>
+      <div id="greenBeanList"></div>
+    </div>
+  </section>
+
+  <!-- 탭 3: 유니온 직화 추천 가이드 -->
+  <section id="tab-guide" class="hidden">
+    <div class="card">
+      <div class="card-title">유니온 직화 샘플로스터 맞춤 레시피 추천</div>
+      <div class="form-grid">
+        <div>
+          <label>가공방식</label>
+          <select id="procType" onchange="updateGuide()">
+            <option value="washed">워시드 (밀도 높음·깔끔)</option>
+            <option value="natural">내추럴 (당분·발효감 높음)</option>
+            <option value="decaf">디카페인 (다공성·빠른 착색)</option>
+          </select>
+        </div>
+        <div>
+          <label>목표 배전</label>
+          <select id="roastLevel" onchange="updateGuide()">
+            <option value="light">라이트</option>
+            <option value="medium" selected>미디엄</option>
+            <option value="dark">미디엄다크</option>
+          </select>
+        </div>
+      </div>
+      <div id="guideContent" style="margin-top:12px;font-size:13px;"></div>
+      <button type="button" class="primary" style="width:100%;margin-top:12px;" onclick="applyGuideToRoast()">
+        이 추천 세팅으로 로스팅 탭 이동
+      </button>
+    </div>
+  </section>
+
+  <!-- 탭 4: 저장된 프로파일 & 백업 -->
+  <section id="tab-history" class="hidden">
+    <div class="card">
+      <div class="card-title">저장된 로스팅 프로파일 & 전체 백업</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" onclick="exportData()">전체 JSON 백업 (프로파일+생두+프리셋)</button>
+        <button type="button" onclick="document.getElementById('importFile').click()">JSON 복원</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="nav">
+  <button type="button" class="active" id="nav-roast" onclick="switchTab('roast')">로스팅</button>
+  <button type="button" id="nav-beans" onclick="switchTab('beans')">생두창고</button>
+  <button type="button" id="nav-guide" onclick="switchTab('guide')">추천가이드</button>
+  <button type="button" id="nav-history" onclick="switchTab('history')">기록함</button>
+</nav>
+
+<script>
+const DEFAULT_ORIGINS = [
+  '에티오피아 예가체프',
+  '에티오피아 구지',
+  '에티오피아 시다마',
+  '콜롬비아 우일라',
+  '콜롬비아 톨리마',
+  '케냐 니에리',
+  '과테말라 안티구아',
+  '코스타리카 따라주',
+  '브라질 세하도',
+  '인도네시아 만델링',
+  '파나마 보케테'
+];
+
+const DEFAULT_PROCESSES = [
+  '워시드 (Washed)',
+  '내추럴 (Natural)',
+  '허니 (Honey)',
+  '무산소 발효 (Anaerobic)',
+  '스위스워터 디카페인 (SWP)',
+  '슈가케인 디카페인 (EA)'
+];
+
+let elapsed = 0, running = false, intervalId = null;
+let events = [];
+let currentHeat = '중강불', currentHeatNum = 3;
+let fcSec = null;
+let profiles = JSON.parse(localStorage.getItem('union_roast_profiles_v1') || '[]');
+let greenBeans = JSON.parse(localStorage.getItem('union_green_beans_v1') || '[]');
+let originPresets = JSON.parse(localStorage.getItem('union_origin_presets_v1') || 'null') || DEFAULT_ORIGINS.slice();
+let processPresets = JSON.parse(localStorage.getItem('union_process_presets_v1') || 'null') || DEFAULT_PROCESSES.slice();
+let benchmark = null;
+let selectedTagFilter = '전체';
+
+function saveBeans() {
+  localStorage.setItem('union_green_beans_v1', JSON.stringify(greenBeans));
+}
+
+function savePresets() {
+  localStorage.setItem('union_origin_presets_v1', JSON.stringify(originPresets));
+  localStorage.setItem('union_process_presets_v1', JSON.stringify(processPresets));
+}
+
+function fmtTime(s) {
+  s = Math.max(0, Math.floor(s));
+  const m = String(Math.floor(s / 60)).padStart(2, '0');
+  const sec = String(s % 60).padStart(2, '0');
+  return `${m}:${sec}`;
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* ================= 산지·프로세싱 프리셋 관리 ================= */
+function togglePresetManager() {
+  document.getElementById('presetManagerPanel').classList.toggle('hidden');
+}
+
+function renderPresetSelectors() {
+  const oSel = document.getElementById('newBeanOriginSelect');
+  const pSel = document.getElementById('newBeanProcessSelect');
+  const prevO = oSel.value;
+  const prevP = pSel.value;
+
+  oSel.innerHTML = '<option value="">-- 산지 선택 --</option>' +
+    originPresets.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('') +
+    '<option value="__CUSTOM__">+ 직접 입력...</option>';
+
+  pSel.innerHTML = '<option value="">-- 프로세싱 선택 --</option>' +
+    processPresets.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('') +
+    '<option value="__CUSTOM__">+ 직접 입력...</option>';
+
+  if (prevO && (originPresets.includes(prevO) || prevO === '__CUSTOM__')) oSel.value = prevO;
+  if (prevP && (processPresets.includes(prevP) || prevP === '__CUSTOM__')) pSel.value = prevP;
+
+  document.getElementById('originPresetChips').innerHTML = originPresets.map((o, idx) => `
+    <span class="tag-chip">${escapeHtml(o)} <b style="color:var(--danger);cursor:pointer;" onclick="removeOriginPreset(${idx})">×</b></span>
+  `).join('');
+
+  document.getElementById('processPresetChips').innerHTML = processPresets.map((p, idx) => `
+    <span class="tag-chip">${escapeHtml(p)} <b style="color:var(--danger);cursor:pointer;" onclick="removeProcessPreset(${idx})">×</b></span>
+  `).join('');
+}
+
+function addOriginPreset() {
+  const input = document.getElementById('addOriginPresetInput');
+  const val = input.value.trim();
+  if (!val) return;
+  if (!originPresets.includes(val)) {
+    originPresets.push(val);
+    savePresets();
+  }
+  input.value = '';
+  renderPresetSelectors();
+  document.getElementById('newBeanOriginSelect').value = val;
+  onOriginSelectChange();
+}
+
+function removeOriginPreset(idx) {
+  originPresets.splice(idx, 1);
+  savePresets();
+  renderPresetSelectors();
+}
+
+function addProcessPreset() {
+  const input = document.getElementById('addProcessPresetInput');
+  const val = input.value.trim();
+  if (!val) return;
+  if (!processPresets.includes(val)) {
+    processPresets.push(val);
+    savePresets();
+  }
+  input.value = '';
+  renderPresetSelectors();
+  document.getElementById('newBeanProcessSelect').value = val;
+  onProcessSelectChange();
+}
+
+function removeProcessPreset(idx) {
+  processPresets.splice(idx, 1);
+  savePresets();
+  renderPresetSelectors();
+}
+
+function onOriginSelectChange() {
+  const sel = document.getElementById('newBeanOriginSelect');
+  const custom = document.getElementById('newBeanOriginCustom');
+  if (sel.value === '__CUSTOM__') {
+    custom.classList.remove('hidden');
+    custom.focus();
+  } else {
+    custom.classList.add('hidden');
+  }
+}
+
+function onProcessSelectChange() {
+  const sel = document.getElementById('newBeanProcessSelect');
+  const custom = document.getElementById('newBeanProcessCustom');
+  if (sel.value === '__CUSTOM__') {
+    custom.classList.remove('hidden');
+    custom.focus();
+  } else {
+    custom.classList.add('hidden');
+  }
+}
+
+/* ================= 생두 재고 관리 ================= */
+function addGreenBean() {
+  const name = document.getElementById('newBeanName').value.trim();
+  const initialWeight = parseFloat(document.getElementById('newBeanWeight').value) || 0;
+
+  const originSel = document.getElementById('newBeanOriginSelect').value;
+  const origin = originSel === '__CUSTOM__'
+    ? document.getElementById('newBeanOriginCustom').value.trim()
+    : originSel.trim();
+
+  const processSel = document.getElementById('newBeanProcessSelect').value;
+  const process = processSel === '__CUSTOM__'
+    ? document.getElementById('newBeanProcessCustom').value.trim()
+    : processSel.trim();
+
+  const variety = document.getElementById('newBeanVariety').value.trim();
+  const altitude = document.getElementById('newBeanAltitude').value.trim();
+  const vendor = document.getElementById('newBeanVendor').value.trim();
+  const rawTags = document.getElementById('newBeanTags').value;
+
+  if (!name) return alert('생두명 / 농장·LOT을 입력해 주세요.');
+  if (initialWeight <= 0) return alert('구입 중량(g)을 0보다 크게 입력해 주세요.');
+
+  // 직접 입력한 새 산지/프로세싱은 다음에도 고를 수 있게 프리셋에 자동 저장
+  let presetUpdated = false;
+  if (origin && !originPresets.includes(origin)) {
+    originPresets.push(origin);
+    presetUpdated = true;
+  }
+  if (process && !processPresets.includes(process)) {
+    processPresets.push(process);
+    presetUpdated = true;
+  }
+  if (presetUpdated) {
+    savePresets();
+    renderPresetSelectors();
+  }
+
+  const extraTags = rawTags.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean);
+  const autoTags = [];
+  if (origin) autoTags.push(origin.split(/\s+/)[0]);
+  if (process) autoTags.push(process.split(/\s+/)[0]);
+  const mergedTags = Array.from(new Set([...autoTags, ...extraTags]));
+
+  greenBeans.unshift({
+    id: Date.now(),
+    name,
+    origin,
+    process,
+    variety,
+    altitude,
+    initialWeight,
+    remainingWeight: initialWeight,
+    usedWeight: 0,
+    roastCount: 0,
+    vendor,
+    tags: mergedTags,
+    createdAt: new Date().toLocaleDateString('ko-KR')
+  });
+
+  saveBeans();
+  ['newBeanName','newBeanOriginCustom','newBeanProcessCustom','newBeanVariety','newBeanAltitude','newBeanVendor','newBeanTags']
+    .forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('newBeanOriginSelect').value = '';
+  document.getElementById('newBeanProcessSelect').value = '';
+  document.getElementById('newBeanOriginCustom').classList.add('hidden');
+  document.getElementById('newBeanProcessCustom').classList.add('hidden');
+
+  refreshFilterDropdowns();
+  syncRoastBeanDropdown();
+  renderGreenBeans();
+  alert(`"${name}" (${initialWeight}g) 등록 완료!`);
+}
+
+function refreshFilterDropdowns() {
+  const originSel = document.getElementById('filterOriginSelect');
+  const procSel = document.getElementById('filterProcessSelect');
+  const prevO = originSel.value;
+  const prevP = procSel.value;
+
+  const origins = Array.from(new Set(greenBeans.map(b => (b.origin || '').trim()).filter(Boolean)));
+  const processes = Array.from(new Set(greenBeans.map(b => (b.process || '').trim()).filter(Boolean)));
+
+  originSel.innerHTML = '<option value="">전체 산지</option>' +
+    origins.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+  procSel.innerHTML = '<option value="">전체 프로세싱</option>' +
+    processes.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+
+  if (origins.includes(prevO)) originSel.value = prevO;
+  if (processes.includes(prevP)) procSel.value = prevP;
+}
+
+function adjustBeanStock(id, delta) {
+  const b = greenBeans.find(item => item.id === id);
+  if (!b) return;
+  const nextRem = Math.max(0, b.remainingWeight + delta);
+  if (delta > 0) {
+    b.initialWeight += delta;
+  } else {
+    const actualUsed = b.remainingWeight - nextRem;
+    b.usedWeight += actualUsed;
+  }
+  b.remainingWeight = nextRem;
+  saveBeans();
+  syncRoastBeanDropdown();
+  renderGreenBeans();
+  onSelectStockBean();
+}
+
+function deleteGreenBean(id) {
+  if (!confirm('이 생두 항목을 재고 목록에서 삭제할까요?')) return;
+  greenBeans = greenBeans.filter(b => b.id !== id);
+  saveBeans();
+  refreshFilterDropdowns();
+  syncRoastBeanDropdown();
+  renderGreenBeans();
+  onSelectStockBean();
+}
+
+function renderGreenBeans() {
+  const totalRem = greenBeans.reduce((acc, b) => acc + b.remainingWeight, 0);
+  const totalUsed = greenBeans.reduce((acc, b) => acc + b.usedWeight, 0);
+  const activeCount = greenBeans.filter(b => b.remainingWeight > 0).length;
+
+  document.getElementById('stockSummaryGrid').innerHTML = `
+    <div class="metric"><div class="label">보유 품종</div><div class="val">${activeCount}종</div></div>
+    <div class="metric"><div class="label">총 잔여량</div><div class="val" style="color:var(--ok);">${totalRem.toLocaleString()}g</div></div>
+    <div class="metric"><div class="label">누적 사용량</div><div class="val">${totalUsed.toLocaleString()}g</div></div>
+  `;
+
+  const tagSet = new Set(['전체', '재고있음', '소진됨']);
+  greenBeans.forEach(b => (b.tags || []).forEach(t => tagSet.add(t)));
+  if (!tagSet.has(selectedTagFilter)) selectedTagFilter = '전체';
+
+  document.getElementById('tagFilterBar').innerHTML = Array.from(tagSet).map(t => `
+    <span class="tag-chip ${selectedTagFilter === t ? 'active' : ''}" data-tag="${escapeHtml(t)}" onclick="setTagFilter(this.dataset.tag)">
+      ${['전체','재고있음','소진됨'].includes(t) ? escapeHtml(t) : '#' + escapeHtml(t)}
+    </span>
+  `).join('');
+
+  const selOrigin = document.getElementById('filterOriginSelect').value;
+  const selProcess = document.getElementById('filterProcessSelect').value;
+  const q = (document.getElementById('beanSearchInput').value || '').trim().toLowerCase();
+
+  const filtered = greenBeans.filter(b => {
+    if (selOrigin && (b.origin || '') !== selOrigin) return false;
+    if (selProcess && (b.process || '') !== selProcess) return false;
+
+    const hay = [
+      b.name, b.origin, b.process, b.variety, b.altitude, b.vendor, ...(b.tags || [])
+    ].join(' ').toLowerCase();
+    if (q && !hay.includes(q)) return false;
+
+    if (selectedTagFilter === '전체') return true;
+    if (selectedTagFilter === '재고있음') return b.remainingWeight > 0;
+    if (selectedTagFilter === '소진됨') return b.remainingWeight <= 0;
+    return (b.tags || []).includes(selectedTagFilter);
+  });
+
+  const listEl = document.getElementById('greenBeanList');
+  if (!filtered.length) {
+    listEl.innerHTML = '<p style="color:var(--muted);font-size:13px;">조건에 맞는 등록 생두가 없습니다.</p>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(b => {
+    const pct = b.initialWeight > 0 ? Math.min(100, Math.round((b.remainingWeight / b.initialWeight) * 100)) : 0;
+    const barClass = b.remainingWeight <= 0 ? 'empty' : (pct <= 25 ? 'low' : '');
+    const headlineParts = [b.origin, b.process].filter(Boolean).join(' · ');
+
+    const specPills = [];
+    if (b.origin) specPills.push(`<span class="meta-pill">산지: ${escapeHtml(b.origin)}</span>`);
+    if (b.process) specPills.push(`<span class="meta-pill">프로세싱: ${escapeHtml(b.process)}</span>`);
+    if (b.variety) specPills.push(`<span class="meta-pill">품종: ${escapeHtml(b.variety)}</span>`);
+    if (b.altitude) specPills.push(`<span class="meta-pill">고도/크롭: ${escapeHtml(b.altitude)}</span>`);
+
+    const tagsHtml = (b.tags || []).map(t =>
+      `<span class="tag-chip" data-tag="${escapeHtml(t)}" onclick="setTagFilter(this.dataset.tag)">#${escapeHtml(t)}</span>`
+    ).join('');
+
+    return `
+      <div class="hist-item">
+        <div class="hist-top">
+          <div>
+            <div class="hist-title">${escapeHtml(b.name)}</div>
+            ${headlineParts ? `<div class="hist-sub">${escapeHtml(headlineParts)}</div>` : ''}
+          </div>
+          <span style="font-size:13px;font-weight:700;white-space:nowrap;color:${b.remainingWeight > 0 ? 'var(--ok)' : 'var(--danger)'};">
+            잔여 ${b.remainingWeight.toLocaleString()}g <span style="font-size:11px;color:var(--muted);">/ ${b.initialWeight.toLocaleString()}g</span>
+          </span>
+        </div>
+        ${specPills.length ? `<div class="meta-pill-row">${specPills.join('')}</div>` : ''}
+        <div class="hist-meta">
+          사용량: <b>${b.usedWeight.toLocaleString()}g</b> (${b.roastCount || 0}회 로스팅)
+          ${b.vendor ? ` · ${escapeHtml(b.vendor)}` : ''} · 등록일 ${escapeHtml(b.createdAt)}
+        </div>
+        <div class="stock-bar-bg"><div class="stock-bar-fill ${barClass}" style="width:${pct}%"></div></div>
+        ${tagsHtml ? `<div class="tag-wrap">${tagsHtml}</div>` : ''}
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+          <button type="button" class="ok-btn sm" onclick="pickBeanAndStart(${b.id}, true)" ${b.remainingWeight <= 0 ? 'disabled' : ''}>바로 로스팅 시작</button>
+          <button type="button" class="sm" onclick="pickBeanAndStart(${b.id}, false)">로스팅 탭 선택</button>
+          <button type="button" class="sm" onclick="adjustBeanStock(${b.id}, 500)">+500g 추가</button>
+          <button type="button" class="danger sm" onclick="deleteGreenBean(${b.id})">삭제</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setTagFilter(tag) {
+  selectedTagFilter = tag;
+  renderGreenBeans();
+}
+
+function syncRoastBeanDropdown() {
+  const sel = document.getElementById('roastBeanSelect');
+  const prevVal = sel.value;
+  sel.innerHTML = '<option value="">-- 직접 입력 / 재고 미연동 --</option>' +
+    greenBeans.map(b => {
+      const meta = [b.origin, b.process].filter(Boolean).join('·');
+      return `<option value="${b.id}">${escapeHtml(b.name)}${meta ? ' [' + escapeHtml(meta) + ']' : ''} (잔여 ${b.remainingWeight}g)</option>`;
+    }).join('');
+  if (greenBeans.some(b => String(b.id) === prevVal)) {
+    sel.value = prevVal;
+  }
+}
+
+function onSelectStockBean() {
+  const id = document.getElementById('roastBeanSelect').value;
+  const hint = document.getElementById('selectedStockHint');
+  const specBar = document.getElementById('selectedBeanSpecBar');
+  if (!id) {
+    hint.textContent = '';
+    specBar.innerHTML = '';
+    return;
+  }
+  const b = greenBeans.find(item => String(item.id) === id);
+  if (!b) return;
+  document.getElementById('beanName').value = b.name;
+  hint.textContent = `(잔여 ${b.remainingWeight}g)`;
+
+  const pills = [];
+  if (b.origin) pills.push(`<span class="meta-pill">산지: ${escapeHtml(b.origin)}</span>`);
+  if (b.process) pills.push(`<span class="meta-pill">프로세싱: ${escapeHtml(b.process)}</span>`);
+  if (b.variety) pills.push(`<span class="meta-pill">품종: ${escapeHtml(b.variety)}</span>`);
+  if (b.altitude) pills.push(`<span class="meta-pill">고도: ${escapeHtml(b.altitude)}</span>`);
+  specBar.innerHTML = pills.join('');
+
+  const curGreen = parseFloat(document.getElementById('greenWeight').value) || 200;
+  if (b.remainingWeight > 0 && curGreen > b.remainingWeight) {
+    document.getElementById('greenWeight').value = b.remainingWeight;
+  }
+}
+
+function pickBeanAndStart(id, autoStart) {
+  switchTab('roast');
+  const sel = document.getElementById('roastBeanSelect');
+  sel.value = String(id);
+  onSelectStockBean();
+  if (autoStart) {
+    if (running || elapsed > 0) {
+      if (!confirm('진행 중인 타이머를 초기화하고 새 로스팅을 바로 시작할까요?')) return;
+    }
+    resetRoast();
+    toggleTimer();
+  }
+}
+
+function quickStartSelectedBean() {
+  const id = document.getElementById('roastBeanSelect').value;
+  if (!id) {
+    alert('목록에서 보유 생두를 먼저 선택해 주세요.');
+    return;
+  }
+  pickBeanAndStart(Number(id), true);
+}
+
+/* ================= 타이머 & 프로파일 ================= */
+function toggleTimer() {
+  if (running) {
+    clearInterval(intervalId);
+    running = false;
+  } else {
+    if (elapsed === 0 && events.length === 0) {
+      events.push({ label: '투입(Charge)', sec: 0, heatLevel: currentHeatNum });
+      renderLog();
+    }
+    running = true;
+    intervalId = setInterval(() => {
+      elapsed++;
+      updateUI();
+    }, 1000);
+  }
+}
+
+function resetRoast() {
+  clearInterval(intervalId);
+  running = false;
+  elapsed = 0;
+  fcSec = null;
+  events = [];
+  currentHeat = '중강불';
+  currentHeatNum = 3;
+  highlightHeat();
+  updateUI();
+  renderLog();
+}
+
+function setHeat(name, num) {
+  currentHeat = name;
+  currentHeatNum = num;
+  highlightHeat();
+  if (running || elapsed > 0) {
+    events.push({ label: `화력: ${name}`, sec: elapsed, heatLevel: num });
+    renderLog();
+    drawChart();
+  }
+}
+
+function highlightHeat() {
+  ['강불','중강불','중불','약불'].forEach(h => {
+    const el = document.getElementById('heat-' + h);
+    if (el) el.classList.toggle('active-heat', h === currentHeat);
+  });
+}
+
+function markEvent(label) {
+  if (label === '1차 크랙' && fcSec === null) fcSec = elapsed;
+  events.push({ label, sec: elapsed, heatLevel: currentHeatNum });
+  renderLog();
+  updateUI();
+  drawChart();
+}
+
+function renderLog() {
+  const box = document.getElementById('eventLog');
+  box.innerHTML = events.slice().reverse().map(e =>
+    `<div class="log-item"><span>${escapeHtml(e.label)}</span><span>${fmtTime(e.sec)}</span></div>`
+  ).join('');
+}
+
+function updateUI() {
+  document.getElementById('timerDisplay').textContent = fmtTime(elapsed);
+
+  const green = parseFloat(document.getElementById('greenWeight').value) || 0;
+  const drop = parseFloat(document.getElementById('dropWeight').value) || 0;
+  document.getElementById('lossVal').textContent = (green > 0 && drop > 0)
+    ? (((green - drop) / green) * 100).toFixed(1) + '%' : '-';
+
+  let dev = 0, dtr = 0;
+  if (fcSec !== null && elapsed >= fcSec) {
+    dev = elapsed - fcSec;
+    dtr = elapsed > 0 ? (dev / elapsed) * 100 : 0;
+  }
+  document.getElementById('devTimeVal').textContent = fmtTime(dev);
+  document.getElementById('dtrVal').textContent = dtr.toFixed(1) + '%';
+
+  const dtrRange = document.getElementById('targetRoast').selectedOptions[0].dataset.dtr.split('-');
+  const minD = parseFloat(dtrRange[0]) / 100;
+  const maxD = parseFloat(dtrRange[1]) / 100;
+  if (fcSec !== null) {
+    const tMin = Math.round(fcSec / (1 - minD));
+    const tMax = Math.round(fcSec / (1 - maxD));
+    document.getElementById('targetGuideText').textContent =
+      `권장 배출 구간: ${fmtTime(tMin)} ~ ${fmtTime(tMax)} (1차 크랙 ${fmtTime(fcSec)} 기준)`;
+  } else {
+    document.getElementById('targetGuideText').textContent =
+      '1차 크랙 기록 시 목표 DTR 구간 예상 배출 시간이 표시됩니다.';
+  }
+
+  const yellowEv = events.find(e => e.label === '옐로우');
+  const ySec = yellowEv ? yellowEv.sec : Math.min(elapsed, Math.round(elapsed * 0.45));
+  const cSec = fcSec !== null ? fcSec : elapsed;
+  const dryS = Math.max(0, ySec);
+  const mailS = Math.max(0, cSec - ySec);
+  const devS = Math.max(0, elapsed - cSec);
+  const tot = Math.max(1, dryS + mailS + devS);
+  document.getElementById('barDry').style.width = (dryS / tot * 100) + '%';
+  document.getElementById('barMail').style.width = (mailS / tot * 100) + '%';
+  document.getElementById('barDev').style.width = (devS / tot * 100) + '%';
+  document.getElementById('legDry').textContent = `건조 ${fmtTime(dryS)}`;
+  document.getElementById('legMail').textContent = `마이야르 ${fmtTime(mailS)}`;
+  document.getElementById('legDev').textContent = `발전 ${fmtTime(devS)}`;
+
+  drawChart();
+}
+
+function drawChart() {
+  const svg = document.getElementById('chartSvg');
+  const maxSec = Math.max(480, elapsed + 30, benchmark ? benchmark.totalSec : 0);
+  const w = 600, h = 190, pad = 24;
+
+  let html = `<line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#554840" />`;
+
+  const heatPts = [];
+  let curH = 3;
+  events.forEach(e => {
+    const x = pad + (e.sec / maxSec) * (w - pad * 2);
+    const y = (h - pad) - (curH / 4) * (h - pad * 2.3);
+    heatPts.push(`${x},${y}`);
+    curH = e.heatLevel;
+    const y2 = (h - pad) - (curH / 4) * (h - pad * 2.3);
+    heatPts.push(`${x},${y2}`);
+  });
+  const endX = pad + (elapsed / maxSec) * (w - pad * 2);
+  const endY = (h - pad) - (curH / 4) * (h - pad * 2.3);
+  heatPts.push(`${endX},${endY}`);
+
+  if (heatPts.length > 1) {
+    html += `<polyline fill="none" stroke="#e07a38" stroke-width="2.5" points="${heatPts.join(' ')}" />`;
+  }
+
+  events.forEach(e => {
+    if (e.label.startsWith('화력:')) return;
+    const x = pad + (e.sec / maxSec) * (w - pad * 2);
+    html += `<line x1="${x}" y1="${pad}" x2="${x}" y2="${h-pad}" stroke="#4ecdc4" stroke-dasharray="3,3" opacity="0.6"/>`;
+    html += `<circle cx="${x}" cy="${pad+12}" r="4" fill="#f2a65a"/>`;
+    html += `<text x="${x+3}" y="${pad+10}" fill="#f5efe9" font-size="10">${escapeHtml(e.label)}</text>`;
+  });
+
+  if (benchmark) {
+    const bx = pad + (benchmark.totalSec / maxSec) * (w - pad * 2);
+    html += `<line x1="${bx}" y1="${pad}" x2="${bx}" y2="${h-pad}" stroke="#f7b801" stroke-width="1.5" stroke-dasharray="5,3"/>`;
+    html += `<text x="${bx+4}" y="${h-pad-6}" fill="#f7b801" font-size="10">벤치마크 배출(${fmtTime(benchmark.totalSec)})</text>`;
+  }
+
+  svg.innerHTML = html;
+}
+
+function dropBean() {
+  if (elapsed === 0) return alert('진행 중인 로스팅 시간이 없습니다.');
+  const green = parseFloat(document.getElementById('greenWeight').value) || 0;
+  const drop = parseFloat(document.getElementById('dropWeight').value) || 0;
+  const loss = (green > 0 && drop > 0) ? (((green - drop) / green) * 100).toFixed(1) : null;
+  const dev = (fcSec !== null && elapsed >= fcSec) ? elapsed - fcSec : 0;
+  const dtr = (fcSec !== null && elapsed > 0) ? ((dev / elapsed) * 100).toFixed(1) : '0.0';
+
+  const stockId = document.getElementById('roastBeanSelect').value;
+  let stockMsg = '';
+  let beanSnapshot = {};
+  if (stockId) {
+    const beanObj = greenBeans.find(b => String(b.id) === stockId);
+    if (beanObj) {
+      beanSnapshot = {
+        origin: beanObj.origin || '',
+        process: beanObj.process || '',
+        variety: beanObj.variety || ''
+      };
+      if (green > 0) {
+        const deducted = Math.min(beanObj.remainingWeight, green);
+        beanObj.remainingWeight = Math.max(0, beanObj.remainingWeight - green);
+        beanObj.usedWeight += deducted;
+        beanObj.roastCount = (beanObj.roastCount || 0) + 1;
+        saveBeans();
+        syncRoastBeanDropdown();
+        renderGreenBeans();
+        onSelectStockBean();
+        stockMsg = '\n재고 차감 완료: 남은 양 ' + beanObj.remainingWeight + 'g';
+      }
+    }
+  }
+
+  const record = {
+    id: Date.now(),
+    date: new Date().toLocaleString('ko-KR'),
+    beanId: stockId ? Number(stockId) : null,
+    bean: document.getElementById('beanName').value.trim() || '이름 없는 생두',
+    ...beanSnapshot,
+    green, drop, loss,
+    totalSec: elapsed,
+    fcSec,
+    devSec: dev,
+    dtr,
+    events: events.slice()
+  };
+
+  profiles.unshift(record);
+  localStorage.setItem('union_roast_profiles_v1', JSON.stringify(profiles));
+  clearInterval(intervalId);
+  running = false;
+  alert(`저장 완료! 총 ${fmtTime(elapsed)} / DTR ${dtr}%${loss ? ` / 감량률 ${loss}%` : ''}${stockMsg}`);
+  renderHistory();
+}
+
+function updateGuide() {
+  const proc = document.getElementById('procType').value;
+  const lvl = document.getElementById('roastLevel').value;
+  const tips = {
+    washed: '타공 드럼 열 손실이 크므로 예열은 충분히 하되, 1차 크랙 진입 직전 중불~약불로 낮춰 산미와 단맛의 균형을 잡으세요.',
+    natural: '당 함량이 높아 갈변이 빠릅니다. 초반 화력을 너무 세게 주면 겉만 타고 속이 덜 익을 수 있으니 중강불~중불 위주로 부드럽게 진행하세요.',
+    decaf: '조직이 다공성이라 열 침투와 색 변화가 빠릅니다. 화력을 낮게 시작하고 배출 타이밍을 평소보다 15~30초 앞당기는 것이 안전합니다.'
+  };
+  const targets = {
+    light: { roast: 'light', total: '07:30~08:30', dtr: '15~19%' },
+    medium: { roast: 'medium', total: '08:30~09:40', dtr: '19~23%' },
+    dark: { roast: 'dark', total: '09:30~11:00', dtr: '22~26%' }
+  };
+  const t = targets[lvl];
+  document.getElementById('guideContent').innerHTML = `
+    <p><b>권장 총 시간:</b> ${t.total} · <b>목표 DTR:</b> ${t.dtr}</p>
+    <p style="color:var(--muted);">${tips[proc]}</p>
+  `;
+}
+
+function applyGuideToRoast() {
+  const lvl = document.getElementById('roastLevel').value;
+  document.getElementById('targetRoast').value = lvl;
+  switchTab('roast');
+  updateUI();
+}
+
+function setBenchmark(id) {
+  const found = profiles.find(p => p.id === id);
+  if (!found) return;
+  benchmark = found;
+  document.getElementById('benchmarkBadge').textContent = `기준: ${found.bean}`;
+  switchTab('roast');
+  drawChart();
+}
+
+function deleteProfile(id) {
+  profiles = profiles.filter(p => p.id !== id);
+  if (benchmark && benchmark.id === id) {
+    benchmark = null;
+    document.getElementById('benchmarkBadge').textContent = '벤치마크 없음';
+  }
+  localStorage.setItem('union_roast_profiles_v1', JSON.stringify(profiles));
+  renderHistory();
+  drawChart();
+}
+
+function renderHistory() {
+  const box = document.getElementById('historyList');
+  if (!profiles.length) {
+    box.innerHTML = '<p style="color:var(--muted);font-size:13px;">저장된 로스팅 기록이 없습니다.</p>';
+    return;
+  }
+  box.innerHTML = profiles.map(p => {
+    const specLine = [p.origin, p.process, p.variety].filter(Boolean).join(' · ');
+    return `
+      <div class="hist-item">
+        <div class="hist-top">
+          <span class="hist-title">${escapeHtml(p.bean)}</span>
+          <span style="font-size:11px;color:var(--muted);">${escapeHtml(p.date)}</span>
+        </div>
+        ${specLine ? `<div class="hist-sub">${escapeHtml(specLine)}</div>` : ''}
+        <div class="hist-meta">
+          총 ${fmtTime(p.totalSec)} · DTR ${p.dtr}% · 감량률 ${p.loss ? p.loss + '%' : '-'} (${p.green || '-'}g → ${p.drop || '-'}g)
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button type="button" onclick="setBenchmark(${p.id})">기준선으로 불러오기</button>
+          <button type="button" class="danger" onclick="deleteProfile(${p.id})">삭제</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function exportData() {
+  const payload = {
+    version: 5,
+    exportedAt: new Date().toISOString(),
+    profiles,
+    greenBeans,
+    originPresets,
+    processPresets
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'union_roast_backup.json';
+  a.click();
+}
+
+function importData(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (Array.isArray(data)) {
+        profiles = data;
+        localStorage.setItem('union_roast_profiles_v1', JSON.stringify(profiles));
+      } else if (data && typeof data === 'object') {
+        if (Array.isArray(data.profiles)) {
+          profiles = data.profiles;
+          localStorage.setItem('union_roast_profiles_v1', JSON.stringify(profiles));
+        }
+        if (Array.isArray(data.greenBeans)) {
+          greenBeans = data.greenBeans;
+          saveBeans();
+        }
+        if (Array.isArray(data.originPresets)) originPresets = data.originPresets;
+        if (Array.isArray(data.processPresets)) processPresets = data.processPresets;
+        savePresets();
+      }
+      renderPresetSelectors();
+      refreshFilterDropdowns();
+      syncRoastBeanDropdown();
+      renderGreenBeans();
+      renderHistory();
+      alert('복원 완료!');
+    } catch (err) { alert('올바른 JSON 파일이 아닙니다.'); }
+  };
+  reader.readAsText(file);
+}
+
+function switchTab(name) {
+  ['roast', 'beans', 'guide', 'history'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+    document.getElementById('nav-' + t).classList.toggle('active', t === name);
+  });
+}
+
+renderPresetSelectors();
+refreshFilterDropdowns();
+syncRoastBeanDropdown();
+renderGreenBeans();
+updateGuide();
+renderHistory();
+updateUI();
+</script>
+</body>
+</html>
